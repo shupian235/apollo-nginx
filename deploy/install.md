@@ -3,6 +3,8 @@
 
 **当前状态：**本仓库提供部署模板，已有[控制器源码和构建步骤](../controller/README.md)，尚未发布预构建镜像。没有实现模板所列参数及跨命名空间同步协议的镜像时，请停在步骤 2；单独启动 Nginx 不会监听 Apollo。
 
+**部署 Go 组件：**见[Go 控制器部署手册](go-controller.md)，包含镜像构建推送、集群安装、发布验收及升级回退。
+
 ## 1. 准备 Apollo
 长期单机联调推荐[持久化启动与 K8s 实时更新指南](single-host/README.md)；下方内存方式仅用于一次性测试。
 按[单机部署教程](standalone.md)启动 Apollo，在 Portal 发布 nginx / default / application。将 [配置样例](apollo-release.example.json) 的三个键分别录入，不要整份 JSON 当成一个键。已有 Apollo 直接使用，无须重装。
