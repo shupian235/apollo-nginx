@@ -1,0 +1,311 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: apollo-sync
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nginx-a
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nginx-b
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: apollo-client-settings
+  namespace: apollo-sync
+data:
+  client.yaml: |
+    ---
+    configService: http://apollo-configservice.apollo.svc:8080
+    appId: nginx
+    cluster: default
+    namespace: application
+    targets:
+    - namespace: nginx-a
+      configMap: nginx-config
+      keys:
+      - default.conf
+    - namespace: nginx-a
+      configMap: apollo-java-options
+      keys:
+      - jvm.options
+      - logging.properties
+    - namespace: nginx-b
+      configMap: nginx-config
+      keys:
+      - default.conf
+    - namespace: nginx-b
+      configMap: apollo-java-options
+      keys:
+      - jvm.options
+      - logging.properties
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: apollo-sync
+  namespace: apollo-sync
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apollo-sync
+  namespace: apollo-sync
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: apollo-sync
+  template:
+    metadata:
+      labels:
+        app: apollo-sync
+    spec:
+      serviceAccountName: apollo-sync
+      containers:
+      - name: controller
+        image: example.invalid/apollo-sync:dev
+        args:
+        - "--config=/etc/apollo/client.yaml"
+        - "--long-poll-timeout=90s"
+        - "--retry-backoff=5s"
+        - "--resync-interval=5m"
+        - "--log-level=info"
+        volumeMounts:
+        - name: client
+          mountPath: "/etc/apollo"
+          readOnly: true
+        - name: apollo-auth
+          mountPath: "/var/run/secrets/apollo"
+          readOnly: true
+      volumes:
+      - name: client
+        configMap:
+          name: apollo-client-settings
+      - name: apollo-auth
+        secret:
+          secretName: apollo-client-auth
+          optional: true
+          items:
+          - key: access-key
+            path: access-key
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: nginx-a
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location / { return 200 "apollo-nginx ready\n"; }
+    }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: apollo-sync
+  namespace: nginx-a
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  resourceNames:
+  - nginx-config
+  - apollo-java-options
+  verbs:
+  - get
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: apollo-sync
+  namespace: nginx-a
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: apollo-sync
+subjects:
+- kind: ServiceAccount
+  name: apollo-sync
+  namespace: apollo-sync
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apollo-nginx-demo
+  namespace: nginx-a
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: apollo-nginx-demo
+  template:
+    metadata:
+      labels:
+        app: apollo-nginx-demo
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: nginx
+        image: nginx:stable-alpine
+        command:
+        - "/bin/sh"
+        - "-ec"
+        args:
+        - |
+          nginx -t
+          nginx -g 'daemon off;' &
+          master=$!
+          trap 'kill -QUIT "$master"; wait "$master"; exit' TERM INT
+          applied=""
+          while kill -0 "$master" 2>/dev/null; do
+            generation=$(readlink /etc/nginx/conf.d/..data)
+            if [ "$generation" != "$applied" ] && nginx -t; then
+              kill -HUP "$master" && applied="$generation"
+            fi
+            sleep 5
+          done
+          wait "$master"
+        readinessProbe:
+          httpGet:
+            path: "/"
+            port: 8080
+        volumeMounts:
+        - name: conf
+          mountPath: "/etc/nginx/conf.d"
+          readOnly: true
+      volumes:
+      - name: conf
+        configMap:
+          name: nginx-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: nginx-b
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location / { return 200 "apollo-nginx ready\n"; }
+    }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: apollo-sync
+  namespace: nginx-b
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  resourceNames:
+  - nginx-config
+  - apollo-java-options
+  verbs:
+  - get
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: apollo-sync
+  namespace: nginx-b
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: apollo-sync
+subjects:
+- kind: ServiceAccount
+  name: apollo-sync
+  namespace: apollo-sync
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apollo-nginx-demo
+  namespace: nginx-b
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: apollo-nginx-demo
+  template:
+    metadata:
+      labels:
+        app: apollo-nginx-demo
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: nginx
+        image: nginx:stable-alpine
+        command:
+        - "/bin/sh"
+        - "-ec"
+        args:
+        - |
+          nginx -t
+          nginx -g 'daemon off;' &
+          master=$!
+          trap 'kill -QUIT "$master"; wait "$master"; exit' TERM INT
+          applied=""
+          while kill -0 "$master" 2>/dev/null; do
+            generation=$(readlink /etc/nginx/conf.d/..data)
+            if [ "$generation" != "$applied" ] && nginx -t; then
+              kill -HUP "$master" && applied="$generation"
+            fi
+            sleep 5
+          done
+          wait "$master"
+        readinessProbe:
+          httpGet:
+            path: "/"
+            port: 8080
+        volumeMounts:
+        - name: conf
+          mountPath: "/etc/nginx/conf.d"
+          readOnly: true
+      volumes:
+      - name: conf
+        configMap:
+          name: nginx-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: apollo-java-options
+  namespace: nginx-a
+data:
+  logging.properties: |
+    handlers=java.util.logging.ConsoleHandler
+    .level=INFO
+    java.util.logging.ConsoleHandler.level=INFO
+  jvm.options: |
+    -Dfile.encoding=UTF-8
+    -Djava.util.logging.config.file=/etc/app-options/logging.properties
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: apollo-java-options
+  namespace: nginx-b
+data:
+  logging.properties: |
+    handlers=java.util.logging.ConsoleHandler
+    .level=INFO
+    java.util.logging.ConsoleHandler.level=INFO
+  jvm.options: |
+    -Dfile.encoding=UTF-8
+    -Djava.util.logging.config.file=/etc/app-options/logging.properties

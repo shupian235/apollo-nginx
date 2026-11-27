@@ -1,0 +1,30 @@
+# Strategic merge patch: replace "app" with the existing Java container name.
+spec:
+  template:
+    spec:
+      volumes:
+      - name: apollo-source
+        configMap: {name: apollo-java-options}
+      - name: app-options
+        emptyDir: {}
+      initContainers:
+      - name: prepare-app-options
+        image: busybox:1.36.1
+        command: [sh, -ec]
+        args:
+        - |
+          src=$(readlink -f /source/..data)
+          for f in jvm.options logging.properties; do
+            test -s "$src/$f"
+            cp "$src/$f" "/runtime/$f"
+            chmod 0444 "/runtime/$f"
+          done
+        volumeMounts:
+        - {name: apollo-source, mountPath: /source, readOnly: true}
+        - {name: app-options, mountPath: /runtime}
+      containers:
+      - name: app
+        env:
+        - {name: JDK_JAVA_OPTIONS, value: "@/etc/app-options/jvm.options"}
+        volumeMounts:
+        - {name: app-options, mountPath: /etc/app-options, readOnly: true}

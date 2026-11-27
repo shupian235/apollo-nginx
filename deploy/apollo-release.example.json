@@ -1,0 +1,5 @@
+{
+  "default.conf": "server {\n  listen 8080;\n  location / { return 200 \"apollo-nginx ready\\n\"; }\n}\n",
+  "logging.properties": "handlers=java.util.logging.ConsoleHandler\n.level=INFO\njava.util.logging.ConsoleHandler.level=INFO\n",
+  "jvm.options": "-Dfile.encoding=UTF-8\n-Djava.util.logging.config.file=/etc/app-options/logging.properties\n"
+}
