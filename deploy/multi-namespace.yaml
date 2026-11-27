@@ -20,31 +20,45 @@ metadata:
   name: apollo-client-settings
   namespace: apollo-sync
 data:
-  client.yaml: |
-    ---
-    configService: http://apollo-configservice.apollo.svc:8080
-    appId: nginx
-    cluster: default
-    namespace: application
-    targets:
-    - namespace: nginx-a
-      configMap: nginx-config
-      keys:
-      - default.conf
-    - namespace: nginx-a
-      configMap: apollo-java-options
-      keys:
-      - jvm.options
-      - logging.properties
-    - namespace: nginx-b
-      configMap: nginx-config
-      keys:
-      - default.conf
-    - namespace: nginx-b
-      configMap: apollo-java-options
-      keys:
-      - jvm.options
-      - logging.properties
+  client.json: |-
+    {
+      "configService": "http://apollo-configservice.apollo.svc:8080",
+      "appId": "nginx",
+      "cluster": "default",
+      "namespace": "application",
+      "targets": [
+        {
+          "namespace": "nginx-a",
+          "configMap": "nginx-config",
+          "keys": [
+            "default.conf"
+          ]
+        },
+        {
+          "namespace": "nginx-a",
+          "configMap": "apollo-java-options",
+          "keys": [
+            "jvm.options",
+            "logging.properties"
+          ]
+        },
+        {
+          "namespace": "nginx-b",
+          "configMap": "nginx-config",
+          "keys": [
+            "default.conf"
+          ]
+        },
+        {
+          "namespace": "nginx-b",
+          "configMap": "apollo-java-options",
+          "keys": [
+            "jvm.options",
+            "logging.properties"
+          ]
+        }
+      ]
+    }
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -72,7 +86,7 @@ spec:
       - name: controller
         image: example.invalid/apollo-sync:dev
         args:
-        - "--config=/etc/apollo/client.yaml"
+        - "--config=/etc/apollo/client.json"
         - "--long-poll-timeout=90s"
         - "--retry-backoff=5s"
         - "--resync-interval=5m"

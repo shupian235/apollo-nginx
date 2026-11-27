@@ -1,7 +1,7 @@
 # 部署手册：单机 Apollo + Kubernetes
 适用场景：一个 Apollo 配置环境，一个 Kubernetes 集群，两个业务命名空间。以下命令在仓库根目录执行，需要 kubectl、Python 3 和目标测试集群权限。
 
-**当前状态：**本仓库提供部署模板，尚未发布 Go 控制器镜像。没有实现模板所列参数及跨命名空间同步协议的镜像时，请停在步骤 2；单独启动 Nginx 不会监听 Apollo。
+**当前状态：**本仓库提供部署模板，已有[控制器源码和构建步骤](../controller/README.md)，尚未发布预构建镜像。没有实现模板所列参数及跨命名空间同步协议的镜像时，请停在步骤 2；单独启动 Nginx 不会监听 Apollo。
 
 ## 1. 准备 Apollo
 按[单机部署教程](standalone.md)启动 Apollo，在 Portal 发布 nginx / default / application。将 [配置样例](apollo-release.example.json) 的三个键分别录入，不要整份 JSON 当成一个键。已有 Apollo 直接使用，无须重装。

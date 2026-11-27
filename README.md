@@ -1,3 +1,5 @@
+**实现入口：**[Go 控制器源码、架构和镜像构建](controller/README.md)。控制器已实现；镜像需自行构建，尚未进行真实集群联调。
+
 # Apollo Nginx
 
 Apollo Nginx 面向 Kubernetes 中 Nginx 配置的集中管理。项目保留 Apollo 配置中心现有服务与部署方式，新增 Go 控制器监听 Apollo 配置发布，并将指定配置同步到 Kubernetes ConfigMap。
@@ -27,7 +29,7 @@ Apollo Nginx 面向 Kubernetes 中 Nginx 配置的集中管理。项目保留 Ap
 
 ## 项目状态
 
-项目处于框架规划阶段。图示与本文描述的是目标架构，功能将在后续开发中逐步实现；Go 组件、ConfigMap 同步及自动重载目前不代表已经完成。
+Go 控制器已提供源码及单元测试；自动回滚和真实集群端到端验证尚未完成。
 
 ## 许可证
 

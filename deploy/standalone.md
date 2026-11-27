@@ -19,13 +19,13 @@ java -jar apollo-all-in-one.jar
 ## 2. 发布配置并设置 K8s 调用参数
 在 Portal 创建 AppId 为 nginx 的项目，在 DEV 环境、default 集群、application（properties）Namespace 下逐键录入 [示例](apollo-release.example.json) 的三个字符串值并发布；保留多行文本及末尾换行。保存草稿不会产生已发布版本。
 
-编辑 [多命名空间模板](multi-namespace.yaml) 中 apollo-client-settings 的 client.yaml：
+编辑 [多命名空间模板](multi-namespace.yaml) 中 apollo-client-settings 的 client.json：
 - configService：替换为 **Pod 可以访问的单机内网地址**，例如 http://apollo.internal:8080；不要使用 localhost 或集群内部 Apollo Service 的示例域名。此地址选择的是环境。
 - appId、cluster、namespace：分别为 nginx、default、application；这里的 namespace 是 Apollo 配置分组，并非 K8s 命名空间。
 - targets：nginx-a 和 nginx-b 各使用 nginx-config/default.conf，以及 apollo-java-options 中的 jvm.options、logging.properties。
-- 控制器挂载 /etc/apollo/client.yaml，按配置订阅通知并拉取发布值；有鉴权时使用 Secret 和支持签名的客户端，不把密钥写入业务 CM。
+- 控制器挂载 /etc/apollo/client.json，按配置订阅通知并拉取发布值；有鉴权时使用 Secret 和支持签名的客户端，不把密钥写入业务 CM。
 
-模板仍含占位控制器镜像：替换为实现上述映射的镜像后才可运行自动同步。在测试集群首次初始化执行 kubectl apply -f deploy/multi-namespace.yaml；已有环境不要重复覆盖 CM 的业务数据。Java 工作负载按 [应用补丁](java-app.patch.yaml) 匹配实际容器名，保留已有 JVM 参数。
+按 [Go 控制器构建说明](../controller/README.md) 构建并推送镜像。模板仍含占位控制器镜像：替换为实现上述映射的镜像后才可运行自动同步。在测试集群首次初始化执行 kubectl apply -f deploy/multi-namespace.yaml；已有环境不要重复覆盖 CM 的业务数据。Java 工作负载按 [应用补丁](java-app.patch.yaml) 匹配实际容器名，保留已有 JVM 参数。
 
 ## 3. 以真实发布值核对四个目标
 在可访问单机内网和测试集群的终端，从本项目根目录执行。以下 curl 适用于未开启访问密钥的测试实例；开启签名的环境用已授权客户端保存同一接口的响应。不要用示例 JSON 作为发布结果。
