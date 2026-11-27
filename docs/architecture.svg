@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1020" viewBox="0 0 1800 1020" role="img" aria-labelledby="title desc">
+<title id="title">Apollo Nginx Kubernetes ConfigMap 架构图</title>
+<desc id="desc">Apollo 服务保持原样，Go 控制器订阅 Apollo 配置变更并更新 Kubernetes ConfigMap，Nginx Pod 内重载代理校验并平滑重载配置，失败时回滚。</desc>
+<defs>
+  <linearGradient id="head" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123d81"/><stop offset="1" stop-color="#1768c4"/></linearGradient>
+  <linearGradient id="pale" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f7fbff"/><stop offset="1" stop-color="#eaf3ff"/></linearGradient>
+  <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#1b4d89" flood-opacity=".13"/></filter>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2370c5"/></marker>
+  <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#159447"/></marker>
+  <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#d24b4b"/></marker>
+  <style>
+    text{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#17324f}
+    .panel{fill:#fff;stroke:#a9c9ef;stroke-width:2;rx:18;filter:url(#shadow)}
+    .sub{fill:#f7fbff;stroke:#c5dcf6;stroke-width:1.5;rx:12}
+    .title{font-size:24px;font-weight:700;fill:#123e79}
+    .h{font-size:19px;font-weight:700}
+    .body{font-size:16px}
+    .small{font-size:14px;fill:#526b85}
+    .tiny{font-size:12px;fill:#526b85}
+    .line{fill:none;stroke:#2370c5;stroke-width:3;marker-end:url(#arrow)}
+    .green{fill:none;stroke:#159447;stroke-width:3;marker-end:url(#arrowGreen)}
+    .red{fill:none;stroke:#d24b4b;stroke-width:3;marker-end:url(#arrowRed)}
+  </style>
+</defs>
+<rect width="1800" height="1020" fill="#f2f7fd"/>
+<!-- header -->
+<path d="M0 0H1800V112H0Z" fill="url(#head)"/>
+<g transform="translate(28 24)" fill="none" stroke="#fff" stroke-width="3">
+  <rect x="3" y="5" width="48" height="46" rx="9"/><path d="M14 18h26M14 28h26M14 38h17"/>
+  <circle cx="52" cy="49" r="12" fill="#1768c4"/><path d="M52 41v16M44 49h16"/>
+</g>
+<text x="100" y="52" font-size="34" font-weight="750" fill="#fff">Apollo + K8s ConfigMap：Nginx 配置同步与安全发布</text>
+<text x="102" y="84" font-size="17" fill="#dcecff">Apollo 原服务部署不变 · Go 控制器同步 Kubernetes ConfigMap · Nginx 校验通过后平滑重载</text>
+<rect x="1490" y="25" width="278" height="48" rx="24" fill="#ffffff" opacity=".16" stroke="#c7e2ff"/>
+<text x="1629" y="55" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">目标同仓 · Apollo 原服务 + Go</text>
+
+<!-- left: operations -->
+<rect class="panel" x="28" y="138" width="230" height="292"/>
+<circle cx="58" cy="174" r="17" fill="#e4f0ff"/><text x="58" y="181" text-anchor="middle" font-size="20" fill="#1768c4">♙</text>
+<text class="title" x="84" y="182">运维 / 开发</text>
+<line x1="48" y1="200" x2="238" y2="200" stroke="#d9e7f6"/>
+<g class="body">
+ <text x="52" y="237">▣  在 Apollo 修改配置</text>
+ <text x="52" y="275">▤  按环境 / 集群管理</text>
+ <text x="52" y="313">◷  发布与版本记录</text>
+ <text x="52" y="351">↶  灰度发布 / 回滚</text>
+ <text x="52" y="389">◎  观察同步与校验状态</text>
+</g>
+
+<!-- left: monorepo -->
+<rect class="panel" x="28" y="450" width="230" height="500"/>
+<text class="title" x="50" y="490">规划中的同仓结构</text>
+<rect x="48" y="512" width="190" height="176" rx="12" fill="#f4f8fe" stroke="#c3d8f0"/>
+<text class="h" x="64" y="545">Apollo 原目录</text>
+<text class="small" x="64" y="572">apollo-portal</text>
+<text class="small" x="64" y="596">apollo-adminservice</text>
+<text class="small" x="64" y="620">apollo-configservice</text>
+<text class="small" x="64" y="644">原构建与部署脚本</text>
+<text x="143" y="714" text-anchor="middle" font-size="22" fill="#2470c3">＋</text>
+<rect x="48" y="738" width="190" height="111" rx="12" fill="#eef8f1" stroke="#a8d9b6"/>
+<text class="h" x="64" y="773" fill="#127a39">nginx-controller/</text>
+<text class="small" x="64" y="802">Go：Apollo 订阅</text>
+<text class="small" x="64" y="826">K8s ConfigMap 同步</text>
+<text class="tiny" x="50" y="895">Apollo 源码与部署保持原样</text>
+<text class="tiny" x="50" y="917">新增 Go 控制器与重载器</text>
+
+<!-- central Apollo -->
+<rect class="panel" x="280" y="138" width="990" height="300"/>
+<text class="title" x="310" y="178">Apollo 配置中心（服务、数据库、部署方式保持原样）</text>
+<rect x="310" y="198" width="930" height="42" rx="21" fill="#eaf3ff" stroke="#c4daf2"/>
+<text x="775" y="225" text-anchor="middle" class="body" font-weight="650">AppId　·　Env　·　Cluster　·　Namespace　·　配置版本</text>
+<rect class="sub" x="315" y="260" width="250" height="105"/>
+<circle cx="344" cy="291" r="15" fill="#d8e9ff"/><text x="344" y="297" text-anchor="middle" font-size="17" fill="#1768c4">▣</text>
+<text class="h" x="371" y="297">Apollo Portal</text><text class="small" x="338" y="330">编辑、审核、发布配置</text>
+<rect class="sub" x="650" y="260" width="250" height="105"/>
+<circle cx="679" cy="291" r="15" fill="#d8e9ff"/><text x="679" y="297" text-anchor="middle" font-size="17" fill="#1768c4">⇧</text>
+<text class="h" x="706" y="297">AdminService</text><text class="small" x="673" y="330">保存发布版本 / 发出变更</text>
+<rect class="sub" x="985" y="260" width="250" height="105"/>
+<circle cx="1014" cy="291" r="15" fill="#d8e9ff"/><text x="1014" y="297" text-anchor="middle" font-size="17" fill="#1768c4">◉</text>
+<text class="h" x="1041" y="297">ConfigService</text><text class="small" x="1008" y="330">长轮询通知 + 配置读取 API</text>
+<path class="line" d="M565 312H640"/><text class="tiny" x="603" y="299" text-anchor="middle">发布</text>
+<path class="line" d="M900 312H975"/><text class="tiny" x="938" y="299" text-anchor="middle">变更通知</text>
+<rect x="628" y="382" width="300" height="38" rx="19" fill="#fff9e8" stroke="#ead59a"/>
+<text x="778" y="407" text-anchor="middle" class="small" font-weight="650">Apollo 原数据库与现有部署包</text>
+<path d="M775 365V382" stroke="#b1892f" stroke-width="2" marker-end="url(#arrow)"/>
+
+<!-- connector arrows to K8s -->
+<path class="line" d="M1110 438V474H474V520"/>
+<rect x="647" y="447" width="300" height="35" rx="17" fill="#fff" stroke="#9fc3ed"/>
+<text x="797" y="470" text-anchor="middle" class="small" font-weight="700">/notifications/v2 → /configs/...</text>
+
+<!-- central Kubernetes -->
+<rect x="280" y="500" width="990" height="295" rx="18" fill="#f8fbff" stroke="#7fb2eb" stroke-width="2.5" filter="url(#shadow)"/>
+<rect x="280" y="500" width="990" height="48" rx="18" fill="#e5f1ff"/>
+<text class="title" x="310" y="532">Kubernetes 集群 · Go 控制器只更新授权范围内的 ConfigMap</text>
+
+<!-- controller -->
+<rect x="310" y="572" width="300" height="185" rx="14" fill="#eff8f2" stroke="#9dd2ae" stroke-width="1.7"/>
+<circle cx="344" cy="607" r="18" fill="#daf0e0"/><text x="344" y="614" text-anchor="middle" font-size="16" font-weight="700" fill="#15813e">GO</text>
+<text class="h" x="373" y="613" fill="#126c36">Go Controller</text>
+<text class="small" x="334" y="650">① 接收 Apollo Namespace 通知</text>
+<text class="small" x="334" y="677">② 拉取最新配置并生成 CM data</text>
+<text class="small" x="334" y="704">③ 记录版本 / 保留上一版快照</text>
+<text class="small" x="334" y="731">④ 使用 K8s API Patch 目标 CM</text>
+
+<!-- CM -->
+<rect x="680" y="588" width="230" height="150" rx="14" fill="#fff9e9" stroke="#e7cb7b" stroke-width="1.7"/>
+<path d="M706 612h28l9 9v32h-37z" fill="#ffe8a8" stroke="#bf982f" stroke-width="2"/><path d="M734 612v10h9" fill="none" stroke="#bf982f" stroke-width="2"/>
+<text class="h" x="754" y="626">ConfigMap</text>
+<text class="small" x="704" y="670">nginx-config</text>
+<text class="tiny" x="704" y="695">server.conf · upstream.conf</text>
+<text class="tiny" x="704" y="716">带版本标记 / 可回滚</text>
+
+<!-- nginx pods -->
+<rect x="970" y="572" width="270" height="185" rx="14" fill="#f2f7ff" stroke="#a9c9ef" stroke-width="1.7"/>
+<text class="h" x="1105" y="606" text-anchor="middle">Nginx Deployment</text>
+<rect x="992" y="620" width="226" height="112" rx="11" fill="#fff" stroke="#c7d9ee"/>
+<text class="body" x="1105" y="649" text-anchor="middle" font-weight="700">Nginx Pod × N</text>
+<text class="small" x="1010" y="677">ConfigMap volume mount</text>
+<text class="small" x="1010" y="705">Go reloader：监听 / 校验 / 平滑 reload</text>
+<path class="line" d="M610 659H670"/><text class="tiny" x="640" y="647" text-anchor="middle">Patch</text>
+<path class="line" d="M910 659H960"/><text class="tiny" x="936" y="647" text-anchor="middle">挂载</text>
+
+<!-- traffic row -->
+<text class="title" x="280" y="843">业务流量路径</text>
+<rect x="280" y="862" width="190" height="88" rx="14" fill="#fff" stroke="#bdd4ef" stroke-width="1.5"/>
+<text class="h" x="375" y="897" text-anchor="middle">客户端</text><text class="small" x="375" y="925" text-anchor="middle">HTTP / HTTPS</text>
+<rect x="535" y="862" width="210" height="88" rx="14" fill="#fff" stroke="#bdd4ef" stroke-width="1.5"/>
+<text class="h" x="640" y="897" text-anchor="middle">LB / Ingress</text><text class="small" x="640" y="925" text-anchor="middle">入口与负载均衡</text>
+<rect x="810" y="862" width="230" height="88" rx="14" fill="#eaf4ff" stroke="#78aee8" stroke-width="1.8"/>
+<text class="h" x="925" y="897" text-anchor="middle">Nginx 集群</text><text class="small" x="925" y="925" text-anchor="middle">使用 ConfigMap 配置</text>
+<rect x="1105" y="862" width="165" height="88" rx="14" fill="#fff" stroke="#bdd4ef" stroke-width="1.5"/>
+<text class="h" x="1188" y="897" text-anchor="middle">业务服务</text><text class="small" x="1188" y="925" text-anchor="middle">K8s Services</text>
+<path class="line" d="M470 906H525"/><path class="line" d="M745 906H800"/><path class="line" d="M1040 906H1095"/>
+
+<!-- right sync workflow -->
+<rect class="panel" x="1300" y="138" width="472" height="545"/>
+<rect x="1320" y="158" width="32" height="32" rx="8" fill="#e6f1ff"/><text x="1336" y="181" text-anchor="middle" font-size="20" fill="#1768c4">✓</text>
+<text class="title" x="1364" y="183">ConfigMap 同步流程</text>
+<g>
+ <rect x="1340" y="210" width="392" height="48" rx="11" fill="#f4f8ff" stroke="#b9d0ec"/><circle cx="1367" cy="234" r="14" fill="#dceaff"/><text x="1367" y="239" text-anchor="middle" class="small" font-weight="700">1</text><text class="body" x="1392" y="240">在 Apollo 修改并发布配置</text>
+ <path d="M1536 258V269" class="line"/>
+ <rect x="1340" y="275" width="392" height="48" rx="11" fill="#f4f8ff" stroke="#b9d0ec"/><circle cx="1367" cy="299" r="14" fill="#dceaff"/><text x="1367" y="304" text-anchor="middle" class="small" font-weight="700">2</text><text class="body" x="1392" y="305">Go 长轮询发现 Namespace 变更</text>
+ <path d="M1536 323V334" class="line"/>
+ <rect x="1340" y="340" width="392" height="48" rx="11" fill="#f4f8ff" stroke="#b9d0ec"/><circle cx="1367" cy="364" r="14" fill="#dceaff"/><text x="1367" y="369" text-anchor="middle" class="small" font-weight="700">3</text><text class="body" x="1392" y="370">拉取最新配置并生成 ConfigMap</text>
+ <path d="M1536 388V399" class="line"/>
+ <rect x="1340" y="405" width="392" height="48" rx="11" fill="#f4f8ff" stroke="#b9d0ec"/><circle cx="1367" cy="429" r="14" fill="#dceaff"/><text x="1367" y="434" text-anchor="middle" class="small" font-weight="700">4</text><text class="body" x="1392" y="435">K8s API 更新目标 CM</text>
+ <path d="M1536 453V464" class="line"/>
+ <rect x="1340" y="470" width="392" height="48" rx="11" fill="#f4f8ff" stroke="#b9d0ec"/><circle cx="1367" cy="494" r="14" fill="#dceaff"/><text x="1367" y="499" text-anchor="middle" class="small" font-weight="700">5</text><text class="body" x="1392" y="500">Pod 收到更新；执行 nginx -t</text>
+ <path d="M1536 518V529" class="line"/>
+ <path d="M1536 532l128 48h-256z" fill="#fff" stroke="#86aee0" stroke-width="1.5"/><text class="body" x="1536" y="564" text-anchor="middle" font-weight="700">校验通过？</text>
+ <path d="M1472 579V593H1430" class="green"/><text x="1410" y="599" class="small" fill="#16853e">是</text>
+ <rect x="1340" y="602" width="180" height="54" rx="11" fill="#eef9f0" stroke="#9bd3a6"/><text class="small" x="1430" y="625" text-anchor="middle" font-weight="700" fill="#14773a">平滑 reload</text><text class="tiny" x="1430" y="645" text-anchor="middle">新配置生效</text>
+ <path d="M1600 579V593H1642" class="red"/><text x="1660" y="599" class="small" fill="#c84444">否</text>
+ <rect x="1545" y="602" width="187" height="54" rx="11" fill="#fff1f1" stroke="#e7a4a4"/><text class="small" x="1638" y="625" text-anchor="middle" font-weight="700" fill="#b93b3b">回滚上一版 CM</text><text class="tiny" x="1638" y="645" text-anchor="middle">告警并保留运行态</text>
+</g>
+
+<!-- right features -->
+<rect class="panel" x="1300" y="703" width="472" height="247"/>
+<text class="title" x="1330" y="744">方案要点</text>
+<g class="body">
+ <text x="1330" y="784" fill="#16853e">●</text><text x="1352" y="784">目标：Apollo 原服务与部署方式保持不变</text>
+ <text x="1330" y="818" fill="#16853e">●</text><text x="1352" y="818">Go 控制器只写指定 Namespace 的 CM</text>
+ <text x="1330" y="852" fill="#16853e">●</text><text x="1352" y="852">ConfigMap 更新后校验再平滑加载</text>
+ <text x="1330" y="886" fill="#16853e">●</text><text x="1352" y="886">失败恢复最近一次可用配置</text>
+ <text x="1330" y="920" fill="#16853e">●</text><text x="1352" y="920">同仓目标：Apollo 源码 + Go 组件</text>
+</g>
+<text x="1770" y="990" text-anchor="end" font-size="12" fill="#6b829c">Apollo Nginx · ConfigMap 架构图</text>
+</svg>
