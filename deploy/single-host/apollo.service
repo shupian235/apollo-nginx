@@ -1,0 +1,17 @@
+[Unit]
+Description=Apollo single-host integration environment
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=apollo-single
+WorkingDirectory=/var/lib/apollo-single
+EnvironmentFile=/etc/apollo-single.env
+ExecStart=/usr/bin/java -jar /opt/apollo/apollo-all-in-one.jar
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
