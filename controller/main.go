@@ -86,7 +86,8 @@ func (s Sync) apollo(path string, out any) (int, error) {
 	}
 	return request(s.a, "GET", strings.TrimRight(s.c.ConfigService, "/")+path, h, nil, out)
 }
-func (s Sync) apply() error {
+func (s Sync) apply() error { return s.reconcile(nil) }
+func (s Sync) reconcile(applied *string) error {
 	var rel Release
 	c := s.c
 	_, e := s.apollo("/configs/"+url.PathEscape(c.AppId)+"/"+url.PathEscape(c.Cluster)+"/"+url.PathEscape(c.Namespace), &rel)
@@ -132,6 +133,9 @@ func (s Sync) apply() error {
 			log.Printf("applied %s to %s/%s", rel.ReleaseKey, t.Namespace, t.ConfigMap)
 		}
 	}
+	if applied != nil {
+		*applied = rel.ReleaseKey
+	}
 	return nil
 }
 func main() {
@@ -162,39 +166,33 @@ func main() {
 		log.Fatal("invalid cluster CA")
 	}
 	s := Sync{c, &http.Client{Timeout: *timeout}, &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}}, "https://kubernetes.default.svc", sa + "token"}
-	id := int64(-1)
-	var next time.Time
+	wake := make(chan struct{}, 1)
+	client, err := subscribe(c, wake)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer client.Close()
+	last := ""
+	ticker := time.NewTicker(*interval)
+	defer ticker.Stop()
 	for {
-		if !time.Now().Before(next) {
-			if e = s.apply(); e != nil {
-				log.Print(e)
-				time.Sleep(*back)
-				continue
-			}
-			next = time.Now().Add(*interval)
-		}
-		n, _ := json.Marshal([]Notice{{c.Namespace, id}})
-		q := url.Values{"appId": {c.AppId}, "cluster": {c.Cluster}, "notifications": {string(n)}}
-		var changed []Notice
-		status, err := s.apollo("/notifications/v2?"+q.Encode(), &changed)
-		if err != nil {
+		var version string
+		if err = s.reconcile(&version); err != nil {
 			log.Print(err)
 			time.Sleep(*back)
 			continue
 		}
-		if status == 304 {
-			continue
-		}
-		for _, v := range changed {
-			if v.Namespace == c.Namespace {
-				if err = s.apply(); err != nil {
-					log.Print(err)
-					time.Sleep(*back)
-					break
-				}
-				id = v.ID
-				next = time.Now().Add(*interval)
+		if version != last && last != "" {
+			if err = notifyRelease(c, version); err != nil {
+				log.Printf("mail failed: %T", err)
+				time.Sleep(*back)
+				continue
 			}
+		}
+		last = version
+		select {
+		case <-wake:
+		case <-ticker.C:
 		}
 	}
 }
