@@ -2,6 +2,10 @@
 
 Apollo Nginx 面向 Kubernetes 中 Nginx 配置的集中管理。项目保留 Apollo 配置中心现有服务与部署方式，新增 Go 控制器监听 Apollo 配置发布，并将指定配置同步到 Kubernetes ConfigMap。
 
+## 如何部署
+
+从[部署手册](deploy/install.md)开始：准备 Apollo、配置控制器、部署到多个 Kubernetes 命名空间，再接入 Java 应用并验证发布结果。
+
 ## 工作流程
 
 1. 运维人员在 Apollo Portal 中维护并发布配置。
