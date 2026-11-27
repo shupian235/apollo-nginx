@@ -36,3 +36,6 @@ python3 deploy/verify.py release.json
 kubectl -n apollo-sync logs deploy/apollo-sync --since=5m
 ```
 检查四个目标对同一个 releaseKey 均 MATCH，再检查 Pod：Nginx 由模板检测卷更新、校验并重载；失败时检查容器日志。Java 的 jvm.options 和 initContainer 复制的文件不是热更新：对 **Java 业务 Deployment** 执行 rollout restart 并等待 rollout status；不要重启 Apollo。若业务参数必须在 Java 进程内动态生效，应在应用中接入 Apollo SDK 监听器，而不是依赖 JVM 启动参数。
+
+## 等待多命名空间同步收敛
+运行 `python3 deploy/verify.py release.json --wait 60`。脚本从集群的 apollo-sync/apollo-client-settings 读取 client.json 的 targets，无需维护第二份命名空间列表。执行者需要配置源和目标 ConfigMap 的 get 权限。只输出差异键名，不打印参数值。退出码 0 为全部匹配，1 为仍有漂移，2 为读取或配置错误。等待期间以同一发布快照为准；这不是 Pod 生效检查。
